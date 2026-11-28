@@ -19,7 +19,7 @@ const HELP = `Rescue: on-demand delegation through acpx
   result [ID] [--provider PROVIDER]
   cancel [ID] [--provider PROVIDER]
 
-All commands accept --cwd PATH. Providers: grok, agy, devin.
+All commands accept --cwd PATH. Providers: ${PROVIDERS.join(', ')}.
 Each start is one execution. Host skills handle multi-model dispatch and delivery.
 Observation expiry does not cancel. Unknown submission is never retried.
 Setup --install installs the locked integration runtime, not vendor CLIs.

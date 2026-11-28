@@ -11,6 +11,7 @@ launch a second copy from the parent. If the native agent tool is unavailable,
 report that before submitting work.
 
 Ask questions using the host's available question tool or conversation. Use
-`/rescue:grok`, `/rescue:agy`, `/rescue:devin` and `/rescue:<operation>` in replies.
+`/rescue:grok`, `/rescue:agy`, `/rescue:devin`, `/rescue:claude` and
+`/rescue:<operation>` in replies.
 Keep actual worker IDs separate from execution IDs. Do not promise a future
 parent message unless the host actually resumes the parent on completion.

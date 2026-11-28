@@ -1,10 +1,11 @@
 # acpx delegation specification
 
-Status: accepted for implementation after Gemini review and same-session re-review;
-final scope is Grok, agy and Devin.
+Status: original Grok/agy/Devin scope accepted after Gemini review and re-review;
+the Claude extension is tracked in issue #7 and reviewed separately.
 Tracking: [#1](https://github.com/WoojinAhn/acpx-delegation/issues/1),
 runtime [#2](https://github.com/WoojinAhn/acpx-delegation/issues/2),
-packaging [#3](https://github.com/WoojinAhn/acpx-delegation/issues/3).
+packaging [#3](https://github.com/WoojinAhn/acpx-delegation/issues/3),
+Claude [#7](https://github.com/WoojinAhn/acpx-delegation/issues/7).
 
 ## Outcome
 
@@ -20,7 +21,7 @@ preserve user choices. Do not rebuild the predecessor's job engine.
 ## Supported surfaces
 
 One plugin is named `rescue`. Claude entrypoints are `/rescue:grok`,
-`/rescue:agy` and `/rescue:devin`; Codex uses corresponding
+`/rescue:agy`, `/rescue:devin` and `/rescue:claude`; Codex uses corresponding
 `$rescue:<provider>` skills. Operations are `/rescue:setup`, `/rescue:models`,
 `/rescue:status`, `/rescue:result`, `/rescue:cancel` and the corresponding
 `$rescue:<operation>` Codex skills. Setup/models take a provider; status can list
@@ -31,6 +32,7 @@ the current cwd; result/cancel take an execution ID or an unambiguous provider.
 | Grok Build | Claude rescue/setup/status/result/cancel, default model, effort | Both hosts; native worker observation; exact model override |
 | Antigravity (agy) | Both hosts, model picker/preferences, parallel models, per-job follow-up | Preserve workflow through installed `agy acp` |
 | Devin | No predecessor adapter | Both hosts through `devin acp` |
+| Claude | Claude Code was a host only | Both hosts through installed upstream `claude-agent-acp` |
 
 Cursor and Qoder are excluded by the owner. The baseline is rescue-plugins main
 `4fab5d8c9f41c77c2d9f0bdc7e84dd2ad8080ae3`, not an older local checkout.
@@ -64,7 +66,8 @@ choose Auto or a provider default for agy. Exact IDs are not split on commas.
 
 Grok retains its existing default-model path when no explicit choice
 or saved preference exists. Capture the reported model where the provider exposes
-it, otherwise report unknown. Devin may use its native default, explicitly labelled.
+it, otherwise report unknown. Devin and Claude may use their native defaults,
+explicitly labelled.
 Explicit choices must be validated by the connected provider without substitution.
 If the ACP route cannot validate an explicit selection, reject it before prompting;
 do not treat an unreported/default model as verification of the requested ID.
@@ -75,6 +78,20 @@ modify vendor CLI settings. Allow exact input when roster discovery is unavailab
 Any picker supports search, bounded pages and cancellation without side effects.
 
 ## Sessions and execution receipts
+
+Claude reuses the installed upstream `claude-agent-acp` executable. Normal
+operations never install the adapter. The acpx 0.22.0 registry names adapter
+range `^0.95.0`; the integration contract was inspected against 0.95.0.
+Claude requests advertised config `mode=plan` for read-only and
+`mode=acceptEdits` for write. Effort uses the advertised `thought_level` category
+(adapter ID `effort`), not a guessed model suffix. Persist explicit mode/effort
+selections even when already current so reconnect can replay them. Unsupported
+or unconfirmed choices stop before inference. Provider plan mode and acpx
+approval policy do not constitute an OS sandbox or add read-only web access.
+Claude also accepts the explicit `default` effort sentinel when advertised,
+delegating the effective level to provider settings while preserving that exact
+choice in receipts and preferences. Other providers keep their existing effort
+vocabulary.
 
 - Explicit fresh/resume choices win. Without one, offer continuation of the most
   recent eligible provider/cwd execution when it exists; otherwise start fresh.
@@ -90,8 +107,8 @@ Any picker supports search, bounded pages and cancellation without side effects.
 - Do not pass `sessionOptions.model` back to `ensureSession` for an existing scope:
   acpx 0.22.0 can reconnect and change it outside the strict prompt path. Model is
   selected at fresh creation and inherited on continuation.
-- Devin's empty native sessions are not reloadable before their first prompt in
-  the tested CLI. Its first request therefore uses acpx's public CLI
+- Empty Devin and Claude native sessions are not reloadable before their first
+  prompt in the tested adapters. Their first request uses acpx's public CLI
   `prompt --no-wait`, allowing acpx's empty-session recovery. This is a fresh-only
   path: create a unique scope with no prior prompt, validate choices, write intent,
   submit once, and persist the queue receipt. Every continuation still uses the
@@ -110,7 +127,7 @@ Any picker supports search, bounded pages and cancellation without side effects.
   Missing/malformed receipts produce an
   unknown outcome; never automatically resubmit. Preserve enough identity for
   status inspection. Concurrent continuation of the same session is refused.
-- For Devin's CLI first submission, `requestId` is null until the CLI queue
+- For Devin and Claude CLI first submissions, `requestId` is null until the CLI queue
   acknowledgement supplies it. Label this `queued`, not transport-accepted.
   Empty-session native identity is provisional until the first settled result;
   bind the final identity through public session metadata before continuation.
@@ -148,8 +165,8 @@ one unambiguous unsettled execution; otherwise list candidate IDs.
 The public shared API cannot cancel a request by ID from a new process: after
 these checks it cancels the session's current request. This protects operations
 through this integration, not competing direct acpx calls by the same OS user.
-For a queued Devin first request, local record/scope and current request identity
-are authoritative for cancellation while native identity is provisional. No
+For a queued Devin or Claude first request, local record/scope and current request
+identity are authoritative for cancellation while native identity is provisional. No
 follow-up can enter until that first request settles and identity is bound.
 Confirm settlement where available; never call cancellation requested equivalent
 to cancellation confirmed. A completed task must not cancel a later follow-up.

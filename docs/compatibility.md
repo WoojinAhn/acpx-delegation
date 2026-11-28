@@ -86,3 +86,58 @@ Re-run the fixture suite when changing the acpx pin. Re-run the affected live
 cells when changing provider startup, model, permission or continuation behavior.
 A version pin freezes neither provider binaries nor cloud APIs. Keep unverified
 cells visible instead of treating one successful prompt as provider parity.
+
+## Claude extension (2026-11-28, issue #7)
+
+Source contract: acpx 0.22.0 names the upstream adapter range `^0.95.0` in its
+registry. The integration uses the installed `claude-agent-acp` executable,
+without acpx's npm download fallback. Inspection and isolated adapter probes
+used `@agentclientprotocol/claude-agent-acp` 0.95.0; the installed Claude CLI
+reported 2.1.332. See the [upstream adapter source](https://github.com/agentclientprotocol/claude-agent-acp/tree/v0.95.0/src)
+and [acpx agent documentation](https://github.com/openclaw/acpx/blob/main/docs/agents.md);
+current upstream documentation is not a substitute for the pinned contract.
+
+| Capability | Observed evidence |
+| --- | --- |
+| Setup / model discovery without inference | Real adapter startup succeeded and returned five advertised IDs plus an `effort` control |
+| Explicit model / effort / read-only mode | Public session metadata retained exact `sonnet`, `high`, `plan` through first CLI submission and final identity binding |
+| Fresh execution | One queue acknowledgement and matching terminal failure; no successful inference claim |
+| Authentication / inference | CLI status reported no active login; the attempted prompt settled as `Authentication required`, with an OAuth expiry/refresh failure |
+| Successful strict resume, tool permissions, write task and cancellation | Unverified live because inference authentication failed; covered separately by synthetic contract tests |
+| Host manifests | Claude Code 2.1.332 strict validation passed for plugin and marketplace; nine command names include `rescue:claude` |
+| Installed-host discovery / scheduling | Unverified; no installed host plugins were changed |
+
+Setup/model discovery can succeed despite expired credentials. It is evidence of
+startup and metadata access, not inference authorization. The failed request was
+not resubmitted and no login was changed. Task-owned probe sessions were closed.
+
+Claude Code writes a native conversation at its first prompt. A control applied
+through a new adapter process can therefore replace an empty native session.
+A real pre-prompt probe caught this as `SESSION_CHANGED`. Claude now reuses the
+existing fresh-only CLI queue path: save controls even when already current,
+allow native identity replacement only in the unused fresh scope, submit once
+without repeating the model, and bind identity after the correlated settled
+result. Subsequent prompts use strict shared-runtime continuation.
+
+Read-only configures `plan` and acpx `approve-reads` with noninteractive denial.
+The ACP policy approves requested read/search operations, not network research.
+Claude-native settings, hooks and operations that do not request ACP permission
+remain provider-controlled. This is not universal write/network isolation or an
+OS sandbox. `allowedTools` is not used as a deny-all tool allowlist: in the SDK it
+means automatic permission approval.
+
+Final extension suite: `npm run check` (which runs `npm test`) — **42 passed,
+0 failed**, Node 26.13.0. New Claude-shaped fixtures use the production profile,
+configuration and first-submission adapters with the real pinned acpx runtime.
+They cover model/effort rejection, advertised `default` effort, preferences,
+empty-session replacement, correlated results, same-native warm/cold resume,
+read/search approval versus edit/execute/fetch denial, write-mode approvals,
+targeted cancellation and no automatic replacement after uncertain submission.
+The cold tests verify distinct adapter process IDs. These permission results are
+synthetic ACP requests, not proof that every native Claude tool requests approval.
+
+The package inventory now has nine native Codex skills and nine Claude commands.
+The isolated package help and relative entrypoint links pass, and native Claude
+strict manifest validation passes. Its optional directory icon advisory is
+pre-existing and unrelated to this extension. Independent review and the effort
+correction are recorded in [implementation review](implementation-review.md).

@@ -37,3 +37,37 @@ fixtures/agent.mjs  4f1c3e6fb53273eeb4dd9d9e3cee68cb8f3bee8305e40eba4e266a8c55a5
 Runtime modules are under `plugins/rescue/scripts/lib`; the CLI is under
 `plugins/rescue/scripts`. Host discovery remains a manifest/path validation claim,
 not an installed-host UI observation. See [compatibility](compatibility.md).
+
+## Claude extension review (issue #7, 2026-11-28)
+
+A fresh independent native Codex reviewer inspected the complete change from
+base `688187bdeda924550b10bb45da787e068ba19c5e`, including the new untracked
+entrypoints and fixtures. The reviewer compared actual adapter 0.95.0 source,
+pinned acpx 0.22.0 source and raw compatibility probe results. No live provider
+prompt, login or installed-plugin change was performed by the reviewer.
+
+| Finding | Disposition |
+| --- | --- |
+| P2: Claude advertised `effort=default`, but execution and preference validation rejected it | Confirmed with the adapter's exported effort builder and production profile validation. Allow the sentinel only for Claude, still require it to be advertised, and preserve it through preferences and cold resume. Existing providers retain their prior vocabulary. |
+
+The coordinator raised that effort edge for investigation; the reviewer
+independently reproduced it. The correction re-review found no remaining
+blocking findings. It is a follow-up review by the same independent reviewer,
+not another independent vote.
+
+Reviewer-run checks:
+
+- Initial candidate: `node --test --test-concurrency=1 tests/claude.test.mjs tests/providers.test.mjs tests/packaging.test.mjs`
+  — 15 passed, 0 failed.
+- Corrected candidate: `node --test --test-concurrency=1 tests/claude.test.mjs tests/providers.test.mjs`
+  — 14 passed, 0 failed.
+
+The corrected 21-file candidate was matched against its SHA-256 file manifest;
+the manifest digest was
+`decfd54145cc1dc3ca632deb78bbb5128c0425068867f943c51bc781b2781b14`.
+Only factual review/verification documentation was appended after that review;
+source, host instructions, manifests and tests retained reviewed contents.
+
+Review and fixture success do not verify live Claude inference, live tool
+enforcement or installed-host discovery. The real prompt settled as an
+authentication failure; see [compatibility evidence](compatibility.md).

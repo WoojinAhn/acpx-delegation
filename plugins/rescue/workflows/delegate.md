@@ -1,7 +1,7 @@
 # Delegate one task
 
-The entrypoint supplies the provider and host binding. Providers are `grok`, `agy`
-and `devin`; do not route Cursor or Qoder to a different provider silently.
+The entrypoint supplies the provider and host binding. Providers are `grok`, `agy`,
+`devin` and `claude`; do not route Cursor or Qoder to a different provider silently.
 
 1. Resolve the task cwd and prompt. If the request lacks a task, ask for it. Locate
    the installed helper and run `--help` if its command contract is not loaded.

@@ -1,7 +1,7 @@
 {
   "name": "rescue",
   "version": "0.1.0",
-  "description": "On-demand delegation to Grok, Antigravity and Devin through acpx.",
+  "description": "On-demand delegation to Grok, Antigravity, Devin and Claude through acpx.",
   "author": { "name": "WoojinAhn" },
   "skills": "./codex-skills/",
   "interface": {

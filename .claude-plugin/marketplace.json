@@ -3,6 +3,6 @@
   "metadata": { "description": "On-demand external coding-agent delegation through acpx." },
   "owner": { "name": "WoojinAhn" },
   "plugins": [
-    { "name": "rescue", "source": "./plugins/rescue", "description": "Delegate to Grok, Antigravity and Devin through acpx." }
+    { "name": "rescue", "source": "./plugins/rescue", "description": "Delegate to Grok, Antigravity, Devin and Claude through acpx." }
   ]
 }

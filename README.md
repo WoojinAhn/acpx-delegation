@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Ask Grok, Antigravity or Devin for help from your current Claude Code or Codex
+Ask Grok, Antigravity, Devin or Claude for help from your current Claude Code or Codex
 conversation. A native worker submits the task, observes it and returns the
 report while the parent can continue working. Follow up in the same external
 session, recover a result later, or cancel one identified execution.
@@ -11,7 +11,7 @@ Powered by [acpx](https://github.com/openclaw/acpx). This package supplies the
 `rescue` host bindings, provider settings and execution receipts. acpx owns ACP
 transport, processes, queues, sessions and journals.
 
-**Early release:** the supported providers are **Grok, agy and Devin**. Cursor and
+**Early release:** the supported providers are **Grok, agy, Devin and Claude**. Cursor and
 Qoder are excluded. See [compatibility evidence](docs/compatibility.md) for the
 exact tested scope and limitations.
 
@@ -20,6 +20,21 @@ exact tested scope and limitations.
 Requirements: Node.js 22.13 or newer, npm, a host with native subagents/plugins,
 and each desired provider's CLI installed and signed in. Setup does not install
 provider CLIs or initiate sign-in. Only install the providers you intend to use.
+
+Claude also needs the upstream `claude-agent-acp` executable on `PATH` and its
+underlying Claude authentication. The inspected adapter is
+`@agentclientprotocol/claude-agent-acp@0.95.0`, matching acpx 0.22.0's `^0.95.0`
+contract. Install it explicitly if needed:
+
+```sh
+npm install -g @agentclientprotocol/claude-agent-acp@0.95.0
+```
+
+The helper uses that installed executable, with no automatic npm fallback.
+`setup --install` installs only acpx, not this adapter or Claude credentials.
+Claude setup/model discovery can succeed with expired credentials; only a
+settled inference result verifies execution access. Authentication failures are
+returned without another submission or automatic sign-in.
 
 For **Claude Code**:
 
@@ -59,6 +74,7 @@ host UI discovery; they are not proof of a complete installed-host interaction.
 | Delegate to Grok Build | `/rescue:grok` | `$rescue:grok` |
 | Delegate to Antigravity | `/rescue:agy` | `$rescue:agy` |
 | Delegate to Devin | `/rescue:devin` | `$rescue:devin` |
+| Delegate to Claude | `/rescue:claude` | `$rescue:claude` |
 | Setup / models | `/rescue:setup`, `/rescue:models` | `$rescue:setup`, `$rescue:models` |
 | Inspect / recover / cancel | `/rescue:status`, `/rescue:result`, `/rescue:cancel` | `$rescue:status`, `$rescue:result`, `$rescue:cancel` |
 
@@ -66,6 +82,7 @@ host UI discovery; they are not proof of a complete installed-host interaction.
 /rescue:grok --read-only Review this change for missing edge cases.
 /rescue:agy --model gemini-4-argon --effort high --background Review the spec.
 /rescue:devin Implement issue #42 in this checkout.
+/rescue:claude --read-only Review the error handling.
 /rescue:result exec-<id>
 /rescue:grok --resume exec-<id> Recheck the corrected cancellation path.
 /rescue:cancel exec-<id>
@@ -86,7 +103,7 @@ worktrees is outside this plugin; pass an existing worktree as the task director
 - **agy:** choose an exact ACP model ID, or explicitly save a preference. No silent
   default or Auto choice. Its ACP catalog separates `gemini-4-argon` from the
   `high` thinking level; legacy print-mode IDs are not automatically rewritten.
-- **Grok and Devin:** an explicit model or saved preference wins; otherwise the
+- **Grok, Devin and Claude:** an explicit model or saved preference wins; otherwise the
   provider's native default is used and labelled as such.
 - Explicit models and effort must be advertised and confirmed before prompting.
   There is no substitution after an unsupported choice or an uncertain result.
@@ -94,6 +111,16 @@ worktrees is outside this plugin; pass an existing worktree as the task director
   preference. Preferences are provider-scoped and shared between hosts.
 - A follow-up inherits model, effort and access. Changing any of them requires a
   fresh execution. A missing or changed native session fails closed.
+
+Claude uses advertised `mode=plan` for read-only and `mode=acceptEdits` for write
+tasks. Its model-dependent `effort` control is discovered through ACP; values not
+advertised for the selected model fail before prompting. Explicit controls are
+saved for reconnect even when already current. Read-only combines plan mode,
+acpx read/search approvals and the no-write prompt; provider-native tools and
+settings remain outside an OS sandbox guarantee.
+When advertised, Claude's explicit `--effort default` delegates the level to the
+provider's settings; it can override a saved level for one task without changing
+that preference, or be explicitly saved itself.
 
 Without an explicit fresh/resume choice, the host offers the most recent eligible
 execution for that provider and cwd. `--fresh` starts a separate task. A clear
@@ -116,8 +143,8 @@ under a session lock before calling acpx. It distinguishes **requested** from
 concurrent direct acpx calls by the same OS user can bypass that lock. ACP
 cancellation is cooperative.
 
-Devin has one compatibility exception: a new empty native session cannot be
-reloaded by the tested CLI. Its first prompt uses acpx's public CLI queue path,
+Devin and Claude have a compatibility exception: a new empty native session
+cannot be reloaded by the tested adapters. Its first prompt uses acpx's public CLI queue path,
 then binds the resulting native identity. Every follow-up uses the strict shared
 runtime. No hidden bootstrap prompt, vendor output parser or second supervisor is
 involved. A queue acknowledgement is recorded as `queued`, not transport-accepted.
@@ -162,7 +189,7 @@ findings, corrections and its verification limits.
 
 This succeeds the relevant workflows in
 [rescue-plugins](https://github.com/WoojinAhn/rescue-plugins), retaining Grok and agy
-and adding Devin with native bindings for both hosts. Existing plugins and
+and adding Devin and Claude with native bindings for both hosts. Existing plugins and
 historical records are not removed or imported automatically. Legacy command
 spelling and internal job formats are not compatibility requirements.
 

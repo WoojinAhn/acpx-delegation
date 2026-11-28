@@ -6,8 +6,8 @@ Never change the provider's own configuration or save a preference incidentally.
 
 For a fresh task without an explicit model, read `preference PROVIDER show`.
 If a preference exists, use the saved model/effort pair; unsupported saved choices
-fail without substitution. With no preference, agy requires a picker. Grok and
-Devin may use their native default, clearly labelled as such.
+fail without substitution. With no preference, agy requires a picker. Grok, Devin and
+Claude may use their native default, clearly labelled as such.
 
 Use `models PROVIDER --filter TEXT --page N --limit 2` for bounded ACP discovery.
 Show returned exact IDs and display names, including advertised reasoning controls.

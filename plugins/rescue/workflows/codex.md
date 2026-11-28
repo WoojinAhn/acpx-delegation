@@ -12,6 +12,7 @@ If native workers are unavailable, report that before submitting a task.
 
 Use native question tools where available, otherwise ask in conversation. An
 unanswered required choice is not permission to choose a model or resume target.
-Use `$rescue:grok`, `$rescue:agy`, `$rescue:devin` and `$rescue:<operation>` in replies.
+Use `$rescue:grok`, `$rescue:agy`, `$rescue:devin`, `$rescue:claude` and
+`$rescue:<operation>` in replies.
 Native completion may update the worker without generating a later parent answer;
 provide an execution ID and result lookup path instead of promising a notification.

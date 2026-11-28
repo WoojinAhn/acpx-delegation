@@ -23,7 +23,7 @@ test('both marketplaces resolve the same self-contained native plugin', async ()
   assert.equal(native.name, legacy.name);
   assert.equal(native.version, legacy.version);
   const skills = join(bundle, native.skills);
-  assert.deepEqual((await readdir(skills)).sort(), ['agy', 'cancel', 'devin', 'grok', 'models', 'result', 'setup', 'status']);
+  assert.deepEqual((await readdir(skills)).sort(), ['agy', 'cancel', 'claude', 'devin', 'grok', 'models', 'result', 'setup', 'status']);
   for (const name of await readdir(skills)) {
     const path = join(skills, name, 'SKILL.md');
     const text = await readFile(path, 'utf8');
@@ -42,7 +42,7 @@ test('helper help runs from an isolated installed subtree without repo dependenc
   const installed = join(dir, 'cache/rescue/0.1.0');
   await cp(bundle, installed, { recursive: true });
   const { stdout } = await run(process.execPath, [join(installed, 'scripts/rescue.mjs'), '--help'], { cwd: dir });
-  assert.match(stdout, /Providers: grok, agy, devin/);
+  assert.match(stdout, /Providers: grok, agy, devin, claude\./);
   const { stdout: rejected } = await run(process.execPath, [join(installed, 'scripts/rescue.mjs'), 'start', 'grok', '--worktree'], { cwd: dir }).catch(error => error);
   const result = JSON.parse(rejected);
   assert.equal(result.ok, false);

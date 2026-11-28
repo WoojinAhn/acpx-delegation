@@ -35,3 +35,42 @@ test('preference reads do not create state and saved model/effort remain provide
   await preference(data, 'agy', 'clear');
   assert.equal((await preference(data, 'agy')).model, null);
 });
+
+test('Claude uses the installed upstream adapter and exact advertised controls', () => {
+  const profile = getProfile({ provider: 'claude', cwd: '/tmp', model: 'exact-model[id]', effort: 'high', access: 'read-only' });
+  assert.equal(profile.agent, 'claude');
+  assert.deepEqual(profile.argv, ['claude-agent-acp']);
+  assert.equal(profile.sessionOptions.model, 'exact-model[id]');
+  assert.equal(profile.permissionMode, 'approve-reads');
+  assert.equal(profile.freshViaCli, true);
+  const status = { details: { configOptions: [
+    { id: 'mode', currentValue: 'default', options: [{ value: 'plan' }, { value: 'acceptEdits' }] },
+    { id: 'effort', category: 'thought_level', currentValue: 'medium', options: [{ value: 'medium' }, { value: 'high' }] },
+  ] } };
+  assert.deepEqual(resolveControls(profile, status).map(({ key, value }) => [key, value]), [['mode', 'plan'], ['effort', 'high']]);
+  const write = getProfile({ provider: 'claude', cwd: '/tmp' });
+  assert.equal(write.permissionMode, 'approve-all');
+  assert.equal(resolveControls(write, status)[0].value, 'acceptEdits');
+  assert.equal(write.sessionOptions.model, undefined);
+  assert.throws(() => resolveControls(getProfile({ provider: 'claude', cwd: '/tmp', effort: 'xhigh' }), status), { code: 'CONFIG_UNSUPPORTED' });
+  assert.throws(() => getProfile({ provider: 'claude', cwd: '/tmp', effort: 'automatic' }), { code: 'EFFORT_UNSUPPORTED' });
+  const providerDefault = getProfile({ provider: 'claude', cwd: '/tmp', effort: 'default' });
+  assert.throws(() => resolveControls(providerDefault, status), { code: 'CONFIG_UNSUPPORTED' });
+  status.details.configOptions[1].options.push({ value: 'default' });
+  assert.equal(resolveControls(providerDefault, status)[1].value, 'default');
+});
+
+test('Claude preferences preserve exact model/effort without changing another provider', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'rescue-claude-preference-'));
+  await preference(data, 'claude', 'set', 'exact-model[id]', 'max');
+  assert.deepEqual(await preference(data, 'claude'), { ok: true, provider: 'claude', model: 'exact-model[id]', effort: 'max' });
+  assert.equal((await preference(data, 'devin')).model, null);
+  await assert.rejects(preference(data, 'claude', 'set', 'exact-model[id]', 'automatic'));
+  assert.equal((await preference(data, 'claude')).effort, 'max');
+  await preference(data, 'claude', 'set', 'exact-model[id]', 'default');
+  assert.equal((await preference(data, 'claude')).effort, 'default');
+  assert.throws(() => getProfile({ provider: 'grok', cwd: '/tmp', effort: 'default' }), { code: 'EFFORT_UNSUPPORTED' });
+  await assert.rejects(preference(data, 'devin', 'set', 'model', 'default'));
+  await preference(data, 'claude', 'clear');
+  assert.equal((await preference(data, 'claude')).model, null);
+});

@@ -7,6 +7,12 @@ they do not create native workers or submit inference tasks.
   directory. `setup PROVIDER` checks ACP/authentication without a prompt. Report
   errors and user-driven sign-in instructions; do not initiate OAuth or update
   a vendor CLI. A missing runtime alone is not proof the provider is logged out.
+  Claude additionally requires the installed upstream `claude-agent-acp` on
+  `PATH`; a missing adapter is distinct from missing authentication. The helper
+  never downloads an adapter or changes credentials implicitly.
+  Claude metadata discovery can succeed with expired credentials; do not label
+  setup success as proof of inference access. Report any later authentication
+  failure without resubmitting or initiating login.
 - **models:** follow [models.md](models.md). Discovery may create and close an empty
   native session, but submits no prompt. Preference writes require explicit intent.
 - **status:** `status [PROVIDER]` lists this cwd's executions and their observed

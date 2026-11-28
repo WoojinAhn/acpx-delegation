@@ -16,7 +16,7 @@ export async function preference(dataDir, provider, action = 'show', model, effo
     return { ok: true, provider, model: null };
   }
   if (action !== 'set' || typeof model !== 'string' || !model.trim()) throw new Error('Use preference PROVIDER show|set MODEL|clear.');
-  if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) throw new Error('Unsupported reasoning effort.');
+  if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort) && !(provider === 'claude' && effort === 'default')) throw new Error('Unsupported reasoning effort.');
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomUUID()}.tmp`;
   await writeFile(tmp, JSON.stringify({ model, ...(effort ? { effort } : {}) }) + '\n', { mode: 0o600, flag: 'wx' });

@@ -2,7 +2,7 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-현재 Claude Code나 Codex 대화에서 Grok, Antigravity, Devin에게 작업을 요청할 수
+현재 Claude Code나 Codex 대화에서 Grok, Antigravity, Devin, Claude에게 작업을 요청할 수
 있습니다. 호스트의 네이티브 워커가 외부 요청을 보내고 진행 상황을 관찰해 결과를
 반환하는 동안, 부모 에이전트는 다른 작업을 계속할 수 있습니다. 같은 외부 세션에서
 후속 요청을 보내거나, 나중에 결과를 회수하거나, 특정 실행을 취소할 수도 있습니다.
@@ -11,7 +11,7 @@
 호스트 연동, 제공자 설정, 실행 식별 기록을 담당합니다. ACP 통신, 프로세스, 큐,
 세션, 이벤트 기록은 acpx가 관리합니다.
 
-**초기 릴리스:** 지원 제공자는 **Grok, agy, Devin**입니다. Cursor와 Qoder는 지원
+**초기 릴리스:** 지원 제공자는 **Grok, agy, Devin, Claude**입니다. Cursor와 Qoder는 지원
 범위에서 제외됩니다. 실제 검증 범위와 제약은 [호환성 검증 기록](docs/compatibility.md)을
 참고하세요.
 
@@ -20,6 +20,20 @@
 Node.js 22.13 이상, npm, 네이티브 서브에이전트와 플러그인을 지원하는 호스트가
 필요합니다. 사용할 제공자의 CLI도 설치하고 로그인해 두어야 합니다. 설정 과정에서
 제공자 CLI를 설치하거나 로그인을 시작하지 않습니다. 사용할 제공자만 준비하면 됩니다.
+
+Claude에는 upstream `claude-agent-acp` 실행 파일이 `PATH`에 있어야 하며, 내부에서
+사용하는 Claude의 인증도 필요합니다. 소스를 확인한 어댑터는
+`@agentclientprotocol/claude-agent-acp@0.95.0`으로, acpx 0.22.0의 `^0.95.0`
+계약에 해당합니다. 필요하다면 명시적으로 설치하세요.
+
+```sh
+npm install -g @agentclientprotocol/claude-agent-acp@0.95.0
+```
+
+실행 도우미는 설치된 실행 파일을 사용하며 npm 다운로드로 자동 대체하지 않습니다.
+`setup --install`은 acpx만 설치하며 이 어댑터나 Claude 인증을 설치하지 않습니다.
+Claude는 인증이 만료되어도 setup과 모델 조회가 성공할 수 있습니다. 실제 실행 권한은
+최종 추론 결과로 확인해야 합니다. 인증 실패는 재제출이나 자동 로그인 없이 반환합니다.
 
 **Claude Code**:
 
@@ -60,6 +74,7 @@ Codex에서는 `$rescue:setup`을 사용합니다. 실행 도우미는 패키지
 | Grok Build에 위임 | `/rescue:grok` | `$rescue:grok` |
 | Antigravity에 위임 | `/rescue:agy` | `$rescue:agy` |
 | Devin에 위임 | `/rescue:devin` | `$rescue:devin` |
+| Claude에 위임 | `/rescue:claude` | `$rescue:claude` |
 | 설정 / 모델 | `/rescue:setup`, `/rescue:models` | `$rescue:setup`, `$rescue:models` |
 | 상태 조회 / 결과 회수 / 취소 | `/rescue:status`, `/rescue:result`, `/rescue:cancel` | `$rescue:status`, `$rescue:result`, `$rescue:cancel` |
 
@@ -67,6 +82,7 @@ Codex에서는 `$rescue:setup`을 사용합니다. 실행 도우미는 패키지
 /rescue:grok --read-only 이 변경에서 놓친 예외 상황이 있는지 검토해줘.
 /rescue:agy --model gemini-4-argon --effort high --background 스펙을 검토해줘.
 /rescue:devin 현재 체크아웃에서 이슈 #42를 구현해줘.
+/rescue:claude --read-only 오류 처리 경로를 검토해줘.
 /rescue:result exec-<id>
 /rescue:grok --resume exec-<id> 수정된 취소 경로를 다시 검토해줘.
 /rescue:cancel exec-<id>
@@ -90,7 +106,7 @@ Codex에서는 `$rescue:setup`을 사용합니다. 실행 도우미는 패키지
   사용자 선택 없이 기본 모델이나 Auto를 사용하지 않습니다. ACP 모델 목록에서는
   `gemini-4-argon`과 추론 수준 `high`가 분리되어 있습니다. 기존 print 모드의 모델 ID를
   자동으로 변환하지 않습니다.
-- **Grok과 Devin:** 명시한 모델이나 저장된 기본 설정을 우선합니다. 둘 다 없으면
+- **Grok, Devin, Claude:** 명시한 모델이나 저장된 기본 설정을 우선합니다. 둘 다 없으면
   제공자의 기본 모델을 사용하고, 기본 모델을 사용했다는 사실을 표시합니다.
 - 명시한 모델과 effort는 제공자가 지원한다고 알려 준 값이어야 하며, 프롬프트를 보내기
   전에 확인합니다. 지원하지 않는 선택이나 결과가 불확실한 요청을 다른 모델로 대체하지
@@ -99,6 +115,15 @@ Codex에서는 `$rescue:setup`을 사용합니다. 실행 도우미는 패키지
   않습니다. 기본 설정은 제공자별로 저장하며 두 호스트가 공유합니다.
 - 후속 요청은 모델, effort, 접근 권한을 그대로 이어받습니다. 하나라도 바꾸려면 새
   실행이 필요합니다. 원래 제공자 세션이 없거나 변경되었다면 후속 요청을 거부합니다.
+
+Claude는 읽기 전용 작업에 `mode=plan`, 쓰기 작업에 `mode=acceptEdits`를 사용합니다.
+모델별 `effort` 옵션을 ACP에서 조회하며, 선택한 모델이 지원한다고 알리지 않은 값은
+프롬프트 전송 전에 거부합니다. 명시한 설정은 이미 현재 값과 같아도 재접속을 위해
+저장합니다. 읽기 전용은 plan 모드, acpx의 읽기·검색 승인, 변경 금지 지시를 결합합니다.
+제공자 자체 도구와 설정까지 OS 샌드박스로 격리한다는 보장은 아닙니다.
+Claude가 `default`를 지원한다고 표시하면 `--effort default`로 추론 수준을 제공자
+설정에 맡길 수 있습니다. 저장된 수준을 바꾸지 않고 한 작업에서만 적용하거나,
+`default` 자체를 기본 설정으로 명시적으로 저장할 수 있습니다.
 
 새 실행과 이어가기 중 하나를 명시하지 않으면, 호스트가 해당 제공자와 cwd에서 이어갈 수
 있는 가장 최근 실행을 제안합니다. `--fresh`는 별도 작업을 시작합니다. 명확한 후속
@@ -120,8 +145,8 @@ acpx를 호출합니다. **취소 요청**과 **취소 확인**을 구분합니�
 통한 작업에 적용됩니다. 같은 OS 사용자가 acpx를 직접 동시에 호출하면 이 잠금을 우회할
 수 있습니다. ACP 취소는 외부 에이전트가 취소 요청에 협조하는 방식입니다.
 
-Devin에는 호환성을 위한 예외가 있습니다. 검증한 CLI에서는 새로 만든 빈 제공자 세션을
-다시 불러올 수 없습니다. 따라서 첫 프롬프트는 acpx의 공개 CLI 큐 경로로 제출하고,
+Devin과 Claude에는 호환성을 위한 예외가 있습니다. 검증한 어댑터에서는 새로 만든 빈
+제공자 세션을 다시 불러올 수 없습니다. 따라서 첫 프롬프트는 acpx의 공개 CLI 큐 경로로 제출하고,
 그 결과로 확정된 제공자 세션 ID를 연결합니다. 모든 후속 요청은 원래 세션만 이어가도록
 검증하는 공유 런타임을 사용합니다. 숨겨진 초기화 프롬프트, 제공자 출력 파서, 별도의
 프로세스 관리자는 사용하지 않습니다. 큐 접수 확인은 `queued`로 기록하며, 프롬프트가
@@ -166,7 +191,7 @@ node plugins/rescue/scripts/rescue.mjs --help
 기록했습니다.
 
 이 프로젝트는 [rescue-plugins](https://github.com/WoojinAhn/rescue-plugins)의 관련
-워크플로를 이어받습니다. Grok과 agy를 유지하고 Devin을 추가하며, 두 호스트에 네이티브
+워크플로를 이어받습니다. Grok과 agy를 유지하고 Devin과 Claude를 추가하며, 두 호스트에 네이티브
 연동을 제공합니다. 기존 플러그인과 과거 기록을 자동으로 삭제하거나 가져오지 않습니다.
 기존 명령 이름과 내부 작업 기록 형식의 호환성은 보장 범위에 포함되지 않습니다.
 

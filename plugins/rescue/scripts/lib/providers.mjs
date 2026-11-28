@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const run = promisify(execFile);
-export const PROVIDERS = ['grok', 'agy', 'devin'];
+export const PROVIDERS = ['grok', 'agy', 'devin', 'claude'];
 export const READ_ONLY_GUARD = 'This is a read-only task. Do not modify files, execute shell commands, or use network tools. Use available file-reading tools and finish with your findings. Report denied tools and unverified claims explicitly.\n\n';
 
 function fail(code, message) {
@@ -20,7 +20,7 @@ export function getProfile({ provider, cwd, access = 'write', model, effort, dis
   if (!['write', 'read-only'].includes(access)) fail('ACCESS_UNSUPPORTED', 'Access must be write or read-only.');
   if (provider === 'agy' && !model && !discovery) fail('MODEL_REQUIRED', 'Choose an exact agy ACP model ID using models first.');
   if (model !== undefined && (typeof model !== 'string' || !model.trim())) fail('MODEL_REQUIRED', 'Model ID must be a non-empty exact string.');
-  if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) fail('EFFORT_UNSUPPORTED', 'Unsupported reasoning effort.');
+  if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort) && !(provider === 'claude' && effort === 'default')) fail('EFFORT_UNSUPPORTED', 'Unsupported reasoning effort.');
   const readOnly = access === 'read-only';
   let agent, argv, configOptions = [];
   if (provider === 'grok') {
@@ -30,15 +30,20 @@ export function getProfile({ provider, cwd, access = 'write', model, effort, dis
     agent = 'agy';
     argv = ['agy', 'acp', '--add-dir', cwd];
     configOptions.push({ key: 'mode', value: readOnly ? 'plan' : 'accept-edits' });
-  } else {
+  } else if (provider === 'devin') {
     agent = 'devin';
     argv = ['devin', 'acp'];
     configOptions.push({ key: 'mode', value: readOnly ? 'ask' : 'accept-edits' });
+  } else {
+    agent = 'claude';
+    // Use the upstream adapter installed by the user; never download it on start.
+    argv = ['claude-agent-acp'];
+    configOptions.push({ key: 'mode', value: readOnly ? 'plan' : 'acceptEdits' });
   }
   if (effort) configOptions.push({ category: 'thought_level', value: effort });
   return {
     agent, argv, configOptions,
-    ...(provider === 'devin' ? { freshViaCli: true } : {}),
+    ...(['devin', 'claude'].includes(provider) ? { freshViaCli: true } : {}),
     permissionMode: readOnly ? 'approve-reads' : 'approve-all',
     sessionOptions: {
       ...(model ? { model } : {}),
@@ -110,7 +115,7 @@ export function freshSubmitter(cliPath) {
         profile.permissionMode === 'approve-all' ? '--approve-all' : '--approve-reads',
         '--non-interactive-permissions', 'deny', '--prompt-retries', '0',
         // Creation already selected the model. Re-selecting via the CLI can
-        // replace an empty Devin session and discard its configured mode.
+        // replace an empty provider session and discard its configured mode.
         'prompt', '--no-wait', '-s', handle.sessionKey, '--file', file,
       ], { cwd, env: { ...process.env, ...profile.sessionOptions?.env }, timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
       // This is acpx's public acknowledgement, not vendor output or a transcript.
