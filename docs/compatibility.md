@@ -101,15 +101,22 @@ current upstream documentation is not a substitute for the pinned contract.
 | --- | --- |
 | Setup / model discovery without inference | Real adapter startup succeeded and returned five advertised IDs plus an `effort` control |
 | Explicit model / effort / read-only mode | Public session metadata retained exact `sonnet`, `high`, `plan` through first CLI submission and final identity binding |
-| Fresh execution | One queue acknowledgement and matching terminal failure; no successful inference claim |
-| Authentication / inference | CLI status reported no active login; the attempted prompt settled as `Authentication required`, with an OAuth expiry/refresh failure |
-| Successful strict resume, tool permissions, write task and cancellation | Unverified live because inference authentication failed; covered separately by synthetic contract tests |
+| Fresh execution | Initial request settled in authentication failure; a later explicit recheck returned a queue acknowledgement and correlated `completed` result with the exact requested marker |
+| Authentication / inference | Initial OAuth expiry/refresh failure; later native and adapter CLI checks reported authenticated, and the production path completed a `sonnet` / `high` / read-only request |
+| Successful strict resume, tool permissions, write task and cancellation | Unverified live; not exercised by the successful fresh-request recheck and covered separately by synthetic contract tests |
 | Host manifests | Claude Code 2.1.332 strict validation passed for plugin and marketplace; nine command names include `rescue:claude` |
 | Installed-host discovery / scheduling | Unverified; no installed host plugins were changed |
 
 Setup/model discovery can succeed despite expired credentials. It is evidence of
 startup and metadata access, not inference authorization. The failed request was
 not resubmitted and no login was changed. Task-owned probe sessions were closed.
+
+The successful recheck also occurred on 2026-11-28, after an explicit request to
+check authentication again. It used adapter 0.95.0 and the same production fresh
+submission path, with the exact response `CLAUDE_RESCUE_READY`. This is historical
+evidence of fresh inference access, not a claim about current credentials or the
+remaining live capabilities. No authentication changes were performed by the
+integration, and the completed probe session was closed.
 
 Claude Code writes a native conversation at its first prompt. A control applied
 through a new adapter process can therefore replace an empty native session.

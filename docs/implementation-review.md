@@ -69,5 +69,6 @@ Only factual review/verification documentation was appended after that review;
 source, host instructions, manifests and tests retained reviewed contents.
 
 Review and fixture success do not verify live Claude inference, live tool
-enforcement or installed-host discovery. The real prompt settled as an
-authentication failure; see [compatibility evidence](compatibility.md).
+enforcement or installed-host discovery. The initial real prompt settled as an
+authentication failure; a subsequent user-requested fresh probe succeeded.
+See the separately recorded [compatibility evidence](compatibility.md).
